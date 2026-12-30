@@ -26,12 +26,17 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
+      # The ubuntu-latest runner already ships the Android SDK, and
+      # android-actions/setup-android still asks for the retired "tools"
+      # package, which fails the job. Use the preinstalled SDK directly.
       - name: Install Android build tools
         run: |
-          sdkmanager --install "platform-tools" "build-tools;34.0.0" "platforms;android-34"
+          set -euxo pipefail
+          SDKMANAGER="$(find "${ANDROID_HOME}/cmdline-tools" -name sdkmanager -type f | head -n1)"
+          echo "using ${SDKMANAGER}"
+          yes | "${SDKMANAGER}" --licenses > /dev/null || true
+          "${SDKMANAGER}" --install "platform-tools" "build-tools;34.0.0" "platforms;android-34"
+          echo "ANDROID_SDK_ROOT=${ANDROID_HOME}" >> "${GITHUB_ENV}"
 
       - name: Download Godot ${{ env.GODOT_VERSION }} and its export templates
         run: |
